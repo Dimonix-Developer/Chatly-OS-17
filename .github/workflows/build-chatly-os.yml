@@ -72,7 +72,7 @@ jobs:
           This first image is a minimal console build. A graphical desktop is not included yet.
           Change the password before enabling inbound network access.
           EOF
-          sha256sum package/Chatly-OS-ARM64.qcow2 > package/SHA256SUMS
+          (cd package && sha256sum Chatly-OS-ARM64.qcow2 > SHA256SUMS)
           cd package
           zip -9 - Chatly-OS-ARM64.qcow2 README.txt SHA256SUMS > ../Chatly-OS-ARM64-SystemBox.zip
           cd ..
