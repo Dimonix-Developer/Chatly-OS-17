@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="aosp" fetch="https://android.googlesource.com/" />
+  <default
+      remote="aosp"
+      revision="refs/heads/android17-qpr2-release"
+      sync-j="8"
+      sync-c="true" />
+  <project name="platform/manifest" path="manifest" />
+</manifest>
