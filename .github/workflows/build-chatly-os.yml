@@ -41,8 +41,8 @@ jobs:
             # Refresh Alpine signing keys first; the rolling 3.25 repository may use keys newer than the base container.
             apk --allow-untrusted --arch x86 update
             apk --allow-untrusted --arch x86 add --no-cache alpine-keys
-            apk --arch x86 update
-            apk --arch x86 fetch --recursive --output /work/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget
+            apk --allow-untrusted --arch x86 update
+            apk --allow-untrusted --arch x86 fetch --recursive --output /work/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget
             apk index --output /work/chatly-apks/APKINDEX.tar.gz /work/chatly-apks/*.apk
           '
       - name: Create Chatly OS overlay
