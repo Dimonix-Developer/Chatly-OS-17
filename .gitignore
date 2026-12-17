@@ -1,0 +1,9 @@
+.repo/
+out/
+.cache/
+*.img
+*.qcow2
+*.raw
+*.zip
+*.tar
+*.log
