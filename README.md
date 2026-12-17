@@ -1,49 +1,48 @@
 # Chatly OS
 
-**Status: first ARM64 image is being built automatically. Boot and SystemBox compatibility are not yet verified.**
+**Target: v86-compatible 32-bit x86 guest, packaged as a RAW `.img` disk.**
 
-Chatly OS is a lightweight ARM64 guest operating system based on Alpine Linux, prepared specifically for the QEMU virtual machine inside SystemBox. This is the practical route chosen instead of a full Android/AOSP build, which is much larger and more difficult to build and run under software emulation.
+Chatly OS is a lightweight Alpine Linux guest tailored for the built-in v86 emulator in SystemBox. The v86-compatible build must use 32-bit x86; ARM64 and x86_64 guest images are not suitable for the standard v86 CPU core. The disk is exported as RAW `.img`, not QCOW2.
 
-## First target
+## First v86 target
 
 - Name: Chatly OS
-- Base: Alpine Linux (latest stable at build time)
-- Architecture: ARM64 / AArch64
-- Disk: QCOW2, 2 GiB virtual disk
-- Firmware: UEFI
-- VM: QEMU `virt`
+- Base: Alpine Linux x86 (32-bit)
+- CPU: x86 / i386
+- Disk: RAW `.img`, 1 GiB virtual capacity
+- Firmware: legacy PC BIOS
+- Emulator: v86
 - Initial build: minimal console system; graphical desktop is a later milestone
 
-## Build
+## Build and verification
 
-GitHub Actions builds the guest image and packages it as `Chatly-OS-ARM64-SystemBox.zip`. The workflow uses the upstream Alpine VM image builder and verifies its published SHA-1 checksum before running it.
+GitHub Actions creates the RAW disk image, runs a QEMU i386 BIOS smoke test, packages it as `Chatly-OS-v86-IMG.zip`, and uploads it as an artifact. The archive contains the `.img` disk, a README and a SHA-256 checksum.
 
-The ZIP contains the QCOW2 guest disk, a short README and a SHA-256 checksum. It is uploaded as a workflow artifact; it is not called a stable release until it has been boot-tested in SystemBox.
+The QEMU smoke test is a compatibility check, but final boot behavior still must be checked inside SystemBox's exact v86 integration. A successful build alone does not guarantee phone-side boot.
 
 ## Current limitations
 
 - The first build is console-first, not a finished graphical desktop.
-- SystemBox's Android QEMU display and guest boot path still need end-to-end testing with this image.
-- A successful GitHub build proves the disk image was created; it does not by itself prove that it boots on the phone.
-- The guest is configured with a temporary local root password for initial console access. Change it before enabling any inbound network access.
+- No Android components are included.
+- Network, keyboard, display and persistent-storage behavior must be checked in SystemBox.
+- The guest uses a temporary development password; change it before enabling inbound network access.
 
 ## Project layout
 
 - `build/alpine/packages.txt` — minimal guest packages
 - `build/alpine/rootfs/` — files copied into the guest
-- `build/alpine/configure.sh` — first-boot customization
-- `.github/workflows/build-chatly-os.yml` — ARM64 disk build and ZIP packaging
-- `docs/ARCHITECTURE.md` — SystemBox integration notes
+- `build/alpine/configure.sh` — guest customization
+- `.github/workflows/build-chatly-os.yml` — x86 RAW image build, smoke test and ZIP packaging
+- `docs/ARCHITECTURE.md` — v86 image contract
 
 ## Milestones
 
-1. [x] Choose a lightweight ARM64 base suitable for QEMU.
-2. [x] Add an automated ARM64 disk-image build.
-3. [ ] Produce the first ZIP artifact.
-4. [ ] Boot-test the image with QEMU and SystemBox.
-5. [ ] Add a lightweight graphical desktop and integrate display output.
-6. [ ] Publish a verified release.
+1. [x] Select 32-bit x86 suitable for v86.
+2. [x] Switch output to RAW `.img`.
+3. [ ] Produce the 32-bit x86 artifact.
+4. [ ] Pass the BIOS boot smoke test.
+5. [ ] Boot inside SystemBox's built-in v86.
+6. [ ] Add a lightweight graphical environment and verify display/input.
+7. [ ] Publish a verified release.
 
-## Upstream
-
-Alpine Linux is distributed under its respective upstream licenses. The image builder is the MIT-licensed `alpine-make-vm-image` project. Chatly-specific files are provided under Apache-2.0 unless a file states otherwise.
+No QCOW2, VDI, VMDK or ARM64 image is to be advertised as the v86 guest image.
