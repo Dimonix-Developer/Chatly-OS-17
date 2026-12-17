@@ -1,48 +1,39 @@
 # Chatly OS
 
-**Target: v86-compatible 32-bit x86 guest, packaged as a RAW `.img` disk.**
+**Current target: v86-compatible 32-bit x86 boot ISO.**
 
-Chatly OS is a lightweight Alpine Linux guest tailored for the built-in v86 emulator in SystemBox. The v86-compatible build must use 32-bit x86; ARM64 and x86_64 guest images are not suitable for the standard v86 CPU core. The disk is exported as RAW `.img`, not QCOW2.
+Chatly OS is being developed as a lightweight guest for the built-in v86 emulator in SystemBox. The standard v86 CPU emulates a 32-bit x86 PC; it is not an ARM64 emulator and does not boot 64-bit Linux kernels. The previous ARM64/QCOW2 artifact is incompatible and must not be imported into v86.
 
-## First v86 target
+## Current preview
 
-- Name: Chatly OS
-- Base: Alpine Linux x86 (32-bit)
-- CPU: x86 / i386
-- Disk: RAW `.img`, 1 GiB virtual capacity
+- Boot base: Alpine Linux Virtual 3.25.1
+- Architecture: x86 (32-bit)
+- Format: ISO 9660
 - Firmware: legacy PC BIOS
-- Emulator: v86
-- Initial build: minimal console system; graphical desktop is a later milestone
+- Emulator target: SystemBox built-in v86
+- Mode: live boot media; persistent installation is not included yet
 
-## Build and verification
+## Build and artifact
 
-GitHub Actions creates the RAW disk image, runs a QEMU i386 BIOS smoke test, packages it as `Chatly-OS-v86-IMG.zip`, and uploads it as an artifact. The archive contains the `.img` disk, a README and a SHA-256 checksum.
+GitHub Actions downloads the official Alpine 32-bit virtual ISO, verifies it against Alpine's published SHA-256 checksum, and packages it as `Chatly-OS-v86-ISO.zip` with a README and a local SHA-256 checksum.
 
-The QEMU smoke test is a compatibility check, but final boot behavior still must be checked inside SystemBox's exact v86 integration. A successful build alone does not guarantee phone-side boot.
+This is a compatible boot-media preview, not yet a custom-branded Chatly OS distribution. The next development step is creating a customized image and testing it in SystemBox itself.
 
-## Current limitations
+## Limitations
 
-- The first build is console-first, not a finished graphical desktop.
 - No Android components are included.
-- Network, keyboard, display and persistent-storage behavior must be checked in SystemBox.
-- The guest uses a temporary development password; change it before enabling inbound network access.
-
-## Project layout
-
-- `build/alpine/packages.txt` — minimal guest packages
-- `build/alpine/rootfs/` — files copied into the guest
-- `build/alpine/configure.sh` — guest customization
-- `.github/workflows/build-chatly-os.yml` — x86 RAW image build, smoke test and ZIP packaging
-- `docs/ARCHITECTURE.md` — v86 image contract
+- The current preview is live media, so changes may not persist after restart.
+- It does not yet include Chatly-specific branding or a graphical desktop.
+- Successful download and checksum verification do not prove that the image boots in the app; in-app v86 testing remains necessary.
 
 ## Milestones
 
-1. [x] Select 32-bit x86 suitable for v86.
-2. [x] Switch output to RAW `.img`.
-3. [ ] Produce the 32-bit x86 artifact.
-4. [ ] Pass the BIOS boot smoke test.
-5. [ ] Boot inside SystemBox's built-in v86.
-6. [ ] Add a lightweight graphical environment and verify display/input.
+1. [x] Correct architecture to 32-bit x86 for v86.
+2. [x] Switch from QCOW2 to ISO boot media.
+3. [ ] Produce the v86-compatible ISO artifact.
+4. [ ] Boot-test in SystemBox v86.
+5. [ ] Create a customized Chatly OS image with persistent storage.
+6. [ ] Add and verify a lightweight desktop.
 7. [ ] Publish a verified release.
 
-No QCOW2, VDI, VMDK or ARM64 image is to be advertised as the v86 guest image.
+No QCOW2, VDI, VMDK, ARM64 or x86_64 image is to be advertised as the v86 guest image.
