@@ -15,15 +15,15 @@ The first boot needs network access to install the desktop packages and may take
 
 ## Build
 GitHub Actions workflow: `.github/workflows/build-chatly-os.yml`.
-Artifact: `Chatly-OS-17-v86`.
+Artifact: `Chatly-OS-17-v86-ISO` (contains the `.iso` file directly, plus checksum and README; no nested ZIP).
 
-The workflow verifies the upstream ISO checksum, adds the Chatly OS configuration overlay while replaying the original BIOS boot settings, and packages the ISO with checksums.
+The workflow verifies the upstream ISO checksum, adds the Chatly OS configuration overlay while replaying the original BIOS boot settings, and publishes the bootable ISO directly as a GitHub Actions artifact with a checksum.
 
 ## SystemBox
 - Emulator: built-in v86
 - Architecture: x86 (32-bit)
 - Firmware: legacy PC BIOS
-- Import `Chatly-OS-17-v86.zip` in SystemBox; it extracts the ISO automatically.
+- Download and extract the GitHub Actions artifact, then import `Chatly-OS-17-v86.iso` itself into SystemBox. The Actions artifact now contains the ISO directly, avoiding a ZIP-inside-ZIP package-detection problem.
 - The Chatly OS profile is routed to SystemBox's built-in v86 engine.
 - Boot media: `Chatly-OS-17-v86.iso` as CD-ROM
 - RAM: 512 MB (the current SystemBox v86 screen caps memory at 512 MB).
