@@ -1,48 +1,40 @@
-# Chatly OS 17 architecture and image contract
+# Chatly OS architecture and SystemBox image contract
 
 ## Goal
 
-Produce a real ARM64 Android guest for SystemBox, not a mock ZIP. The guest must boot as a QEMU virtual machine and expose a usable Android UI.
+Produce a small ARM64 Linux guest that boots in SystemBox using its bundled QEMU/QubeVM runtime. The first implementation uses Alpine Linux and a UEFI-bootable QCOW2 disk image.
 
-## Required image components
+## First image
 
-The final package must contain the exact set of artifacts produced by one reproducible build, including (as applicable to the selected boot flow):
+- Guest: Alpine Linux ARM64 / AArch64
+- Machine: QEMU `virt`
+- CPU baseline: Cortex-A57
+- Firmware: AArch64 UEFI
+- Disk: QCOW2 with GPT, EFI system partition and ext4 root filesystem
+- Kernel: Alpine `linux-virt`
+- Console: serial console enabled for diagnostics
+- Virtual disk capacity: 2 GiB
+- SystemBox target memory: 1536 MiB default, 2048 MiB maximum
 
-- AArch64 Linux/Android kernel and its matching configuration
-- boot and/or vendor_boot ramdisk images
-- system, product, system_ext and vendor partition images
-- partition metadata and boot configuration required by the selected QEMU machine
-- a machine-readable Chatly/SystemBox profile descriptor
-- SHA-256 checksums and build provenance
+## SystemBox integration
 
-The final list is not fixed until the AOSP product, kernel, init/ramdisk and QEMU boot path are proven compatible.
+The Android app routes ARM64 disk images to its bundled QubeVM QGE activity. The image extension must be supported by the importer and guest engine. QCOW2 is accepted by the current Android import route. The guest uses the QEMU `virt` board, virtio storage/network devices and UEFI firmware.
 
-## QEMU integration constraints
+The first image is deliberately minimal. It establishes a reproducible ARM64 guest disk before adding a graphical desktop. The graphical stage must verify virtio-gpu/KMS support, display output, pointer/keyboard input and stability under software emulation.
 
-The intended initial machine is QEMU `virt` with AArch64 CPU emulation. This is not the same as a Pixel factory image or an Android Emulator SDK package. A Pixel factory ZIP must not be renamed and presented as a QEMU disk image.
+## Build and verification
 
-The integration must validate:
+GitHub Actions uses the upstream `alpine-make-vm-image` utility, with its published checksum verified before execution. The workflow creates the disk, checks it with `qemu-img info`, creates a ZIP containing the QCOW2 disk and SHA-256 checksum, and uploads the ZIP as an artifact.
 
-1. Kernel architecture and supported QEMU machine.
-2. Device tree and virtual hardware expectations.
-3. Console and boot arguments.
-4. Partition layout and filesystem formats.
-5. Graphics/display path supported by SystemBox's QEMU frontend.
-6. Input, storage and networking devices.
-7. Guest RAM use and stability at the SystemBox 1536–2048 MiB settings.
+A successful image-build job confirms that the image was created and packaged. It does not by itself prove that it boots on the phone. End-to-end boot testing in SystemBox remains a release requirement.
 
-## Size and memory
+## Milestones
 
-The approximately 1 GiB ZIP goal is a compressed storage target, not a RAM requirement. It may require reducing optional packages and assets, but core Android services and dependencies must remain intact. The actual archive size must be measured after packaging; no size is guaranteed in advance.
+1. [x] Choose a lightweight ARM64 guest base.
+2. [x] Add automated UEFI/QCOW2 image creation.
+3. [ ] Produce the first ZIP artifact.
+4. [ ] Boot the image in QEMU and SystemBox.
+5. [ ] Add a lightweight graphical desktop and verify QGE display support.
+6. [ ] Publish a verified release.
 
-## Release gate
-
-A release is allowed only when:
-
-- all required artifacts come from the same successful build;
-- archive structure and checksums validate;
-- the image boots in the intended QEMU configuration;
-- the Android UI reaches a usable state;
-- known limitations are documented.
-
-Until those checks pass, releases must remain unpublished.
+No placeholder archive is to be described as a working operating system.
