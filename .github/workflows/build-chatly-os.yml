@@ -1,10 +1,9 @@
-name: Build Chatly OS x86 for v86
+name: Build Chatly OS v86 ISO
 
 on:
   push:
     branches: [main]
     paths:
-      - "build/alpine/**"
       - ".github/workflows/build-chatly-os.yml"
       - "build/config.env"
   workflow_dispatch:
@@ -17,88 +16,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install image builder and boot-test dependencies
+      - name: Download official 32-bit Alpine virtual ISO
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            qemu-utils qemu-system-x86 e2fsprogs dosfstools util-linux rsync wget ca-certificates
+          set -eu
+          base="https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86"
+          iso="alpine-virt-3.25.1-x86.iso"
+          wget -q "$base/$iso"
+          wget -q "$base/$iso.sha256"
+          sha256sum -c "$iso.sha256"
+          file "$iso"
+          test "$(stat -c%s "$iso")" -gt 10000000
 
-      - name: Download and verify Alpine VM image builder
+      - name: Package ISO for SystemBox v86
         run: |
-          wget -q https://raw.githubusercontent.com/alpinelinux/alpine-make-vm-image/v0.13.4/alpine-make-vm-image
-          echo "33b338dc0d2ce67a8dd4f1701862f051aed565f1  alpine-make-vm-image" | sha1sum -c
-          chmod +x alpine-make-vm-image
-
-      - name: Build 32-bit x86 RAW disk image
-        run: |
-          sudo ./alpine-make-vm-image \
-            --arch x86 \
-            --image-format raw \
-            --image-size 1G \
-            --boot-mode BIOS \
-            --serial-console \
-            --packages "$(tr '\n' ' ' < build/alpine/packages.txt)" \
-            --fs-skel-dir build/alpine/rootfs \
-            --script-chroot \
-            Chatly-OS-x86.img -- build/alpine/configure.sh
-          file Chatly-OS-x86.img
-          qemu-img info -f raw Chatly-OS-x86.img
-
-      - name: Smoke-test boot with QEMU i386
-        run: |
-          set +e
-          timeout 90s qemu-system-i386 \
-            -machine pc \
-            -cpu qemu32 \
-            -m 512 \
-            -smp 1 \
-            -display none \
-            -monitor none \
-            -serial stdio \
-            -drive file=Chatly-OS-x86.img,format=raw,if=ide \
-            -boot c > qemu-boot.log 2>&1
-          qemu_status=$?
-          set -e
-          cat qemu-boot.log
-          if ! grep -Eiq 'login:|Welcome to Chatly OS|Alpine Linux' qemu-boot.log; then
-            echo "Guest did not reach a recognizable boot/login state (QEMU exit: $qemu_status)."
-            exit 1
-          fi
-          echo "Chatly OS reached its boot/login console."
-
-      - name: Package RAW image for SystemBox v86
-        run: |
+          set -eu
           mkdir -p package
-          cp Chatly-OS-x86.img package/
+          cp alpine-virt-3.25.1-x86.iso package/Chatly-OS-v86.iso
           cat > package/README.txt <<'EOF'
-          Chatly OS — v86 edition
-          Base: Alpine Linux x86 (32-bit)
-          Disk format: RAW .img
+          Chatly OS v86 preview
+          Boot media: Alpine Linux Virtual ISO 3.25.1
+          Architecture: x86 (32-bit)
+          Format: ISO 9660
           Firmware: legacy PC BIOS
-          Emulator target: v86 (x86, 32-bit)
-          Console login: root
-          Development password: chatlyos
+          Emulator: SystemBox built-in v86
 
-          This is a minimal console image; graphical desktop is not included yet.
-          Change the password before enabling inbound network access.
+          This preview uses the official Alpine virtual ISO as its bootable base.
+          It is not yet a custom-branded or installed Chatly OS system.
+          Boot the ISO as a CD-ROM in v86. The ISO runs as live media.
+          Persistent installation and Chatly-specific desktop customizations are later milestones.
           EOF
-          (cd package && sha256sum Chatly-OS-x86.img > SHA256SUMS)
+          (cd package && sha256sum Chatly-OS-v86.iso > SHA256SUMS)
           cd package
-          zip -9 - Chatly-OS-x86.img README.txt SHA256SUMS > ../Chatly-OS-v86-IMG.zip
+          zip -9 - Chatly-OS-v86.iso README.txt SHA256SUMS > ../Chatly-OS-v86-ISO.zip
           cd ..
-          ls -lh Chatly-OS-v86-IMG.zip
+          ls -lh Chatly-OS-v86-ISO.zip
 
-      - name: Upload Chatly OS RAW ZIP
+      - name: Upload v86-compatible ISO
         uses: actions/upload-artifact@v4
         with:
-          name: Chatly-OS-v86-RAW
-          path: Chatly-OS-v86-IMG.zip
+          name: Chatly-OS-v86-ISO
+          path: Chatly-OS-v86-ISO.zip
           if-no-files-found: error
           retention-days: 30
