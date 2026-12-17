@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           mkdir -p "$PWD/chatly-apks"
           docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work alpine:3.25 sh -ec '
-            apk --arch x86 update
-            apk --arch x86 fetch --recursive --output /work/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget
+            apk --allow-untrusted --arch x86 update
+            apk --allow-untrusted --arch x86 fetch --recursive --output /work/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget
             apk index --output /work/chatly-apks/APKINDEX.tar.gz /work/chatly-apks/*.apk
           '
       - name: Create Chatly OS overlay
