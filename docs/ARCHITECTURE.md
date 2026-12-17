@@ -1,40 +1,32 @@
-# Chatly OS architecture and SystemBox image contract
+# Chatly OS v86 architecture and image contract
 
 ## Goal
 
-Produce a small ARM64 Linux guest that boots in SystemBox using its bundled QEMU/QubeVM runtime. The first implementation uses Alpine Linux and a UEFI-bootable QCOW2 disk image.
+Produce a small 32-bit x86 Linux guest that boots in SystemBox's built-in v86 emulator.
 
-## First image
+## Current preview media
 
-- Guest: Alpine Linux ARM64 / AArch64
-- Machine: QEMU `virt`
-- CPU baseline: Cortex-A57
-- Firmware: AArch64 UEFI
-- Disk: QCOW2 with GPT, EFI system partition and ext4 root filesystem
-- Kernel: Alpine `linux-virt`
-- Console: serial console enabled for diagnostics
-- Virtual disk capacity: 2 GiB
-- SystemBox target memory: 1536 MiB default, 2048 MiB maximum
+- Base: Alpine Linux Virtual 3.25.1
+- Architecture: x86 (32-bit)
+- Format: ISO 9660 boot media
+- Firmware: legacy PC BIOS
+- Emulator: v86
+- Boot mode: live ISO; changes are not guaranteed to persist
 
-## SystemBox integration
+## v86 compatibility
 
-The Android app routes ARM64 disk images to its bundled QubeVM QGE activity. The image extension must be supported by the importer and guest engine. QCOW2 is accepted by the current Android import route. The guest uses the QEMU `virt` board, virtio storage/network devices and UEFI firmware.
+The standard v86 CPU emulates an x86 PC and does not support ARM64 or 64-bit guest kernels. It accepts bootable ISO media and raw disk images, not QCOW2, VDI or VMDK. The previous ARM64/QCOW2 build is therefore incompatible with the SystemBox v86 path.
 
-The first image is deliberately minimal. It establishes a reproducible ARM64 guest disk before adding a graphical desktop. The graphical stage must verify virtio-gpu/KMS support, display output, pointer/keyboard input and stability under software emulation.
+The current pipeline packages the official Alpine 32-bit virtual ISO and verifies its published SHA-256 checksum. This provides a real x86 boot-media preview, but is not yet a customized Chatly OS installation.
 
-## Build and verification
+## Next engineering steps
 
-GitHub Actions uses the upstream `alpine-make-vm-image` utility, with its published checksum verified before execution. The workflow creates the disk, checks it with `qemu-img info`, creates a ZIP containing the QCOW2 disk and SHA-256 checksum, and uploads the ZIP as an artifact.
+1. Boot the verified ISO using the exact v86 settings embedded in SystemBox.
+2. Build a customized 32-bit x86 image with Chatly branding.
+3. Add a persistent RAW `.img` disk option.
+4. Verify BIOS boot, display, keyboard, storage and network behavior.
+5. Add a lightweight graphical environment only after console boot is reliable.
 
-A successful image-build job confirms that the image was created and packaged. It does not by itself prove that it boots on the phone. End-to-end boot testing in SystemBox remains a release requirement.
+## Release gate
 
-## Milestones
-
-1. [x] Choose a lightweight ARM64 guest base.
-2. [x] Add automated UEFI/QCOW2 image creation.
-3. [ ] Produce the first ZIP artifact.
-4. [ ] Boot the image in QEMU and SystemBox.
-5. [ ] Add a lightweight graphical desktop and verify QGE display support.
-6. [ ] Publish a verified release.
-
-No placeholder archive is to be described as a working operating system.
+A release must be tested in SystemBox itself. Successful downloading, packaging or checksum verification alone does not establish that the guest boots in the app.
