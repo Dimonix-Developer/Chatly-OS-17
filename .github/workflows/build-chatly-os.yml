@@ -1,4 +1,4 @@
-name: Build Chatly OS ARM64
+name: Build Chatly OS x86 for v86
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chatly-os-arm64-build
+  group: chatly-os-v86-build
   cancel-in-progress: false
 
 jobs:
@@ -24,17 +24,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install image builder dependencies
+      - name: Install image builder and boot-test dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qemu-utils e2fsprogs dosfstools util-linux rsync wget ca-certificates
-          sudo modprobe nbd max_part=16
-
-      - name: Enable ARM64 userspace emulation
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
+            qemu-utils qemu-system-x86 e2fsprogs dosfstools util-linux rsync wget ca-certificates
 
       - name: Download and verify Alpine VM image builder
         run: |
@@ -42,46 +36,69 @@ jobs:
           echo "33b338dc0d2ce67a8dd4f1701862f051aed565f1  alpine-make-vm-image" | sha1sum -c
           chmod +x alpine-make-vm-image
 
-      - name: Build Chatly OS disk image
+      - name: Build 32-bit x86 RAW disk image
         run: |
           sudo ./alpine-make-vm-image \
-            --arch aarch64 \
-            --image-format qcow2 \
-            --image-size 2G \
-            --boot-mode UEFI \
+            --arch x86 \
+            --image-format raw \
+            --image-size 1G \
+            --boot-mode BIOS \
             --serial-console \
             --packages "$(tr '\n' ' ' < build/alpine/packages.txt)" \
             --fs-skel-dir build/alpine/rootfs \
             --script-chroot \
-            Chatly-OS-ARM64.qcow2 -- build/alpine/configure.sh
+            Chatly-OS-x86.img -- build/alpine/configure.sh
+          file Chatly-OS-x86.img
+          qemu-img info -f raw Chatly-OS-x86.img
 
-      - name: Verify image and package SystemBox ZIP
+      - name: Smoke-test boot with QEMU i386
         run: |
-          qemu-img info Chatly-OS-ARM64.qcow2
+          set +e
+          timeout 90s qemu-system-i386 \
+            -machine pc \
+            -cpu qemu32 \
+            -m 512 \
+            -smp 1 \
+            -display none \
+            -monitor none \
+            -serial stdio \
+            -drive file=Chatly-OS-x86.img,format=raw,if=ide \
+            -boot c > qemu-boot.log 2>&1
+          qemu_status=$?
+          set -e
+          cat qemu-boot.log
+          if ! grep -Eiq 'login:|Welcome to Chatly OS|Alpine Linux' qemu-boot.log; then
+            echo "Guest did not reach a recognizable boot/login state (QEMU exit: $qemu_status)."
+            exit 1
+          fi
+          echo "Chatly OS reached its boot/login console."
+
+      - name: Package RAW image for SystemBox v86
+        run: |
           mkdir -p package
-          cp Chatly-OS-ARM64.qcow2 package/
+          cp Chatly-OS-x86.img package/
           cat > package/README.txt <<'EOF'
-          Chatly OS ARM64 — first boot image
-          Base: Alpine Linux
-          Disk format: QCOW2
-          Firmware: UEFI (AArch64)
-          Target: SystemBox QEMU ARM64
+          Chatly OS — v86 edition
+          Base: Alpine Linux x86 (32-bit)
+          Disk format: RAW .img
+          Firmware: legacy PC BIOS
+          Emulator target: v86 (x86, 32-bit)
           Console login: root
-          Initial password: chatlyos
-          
-          This first image is a minimal console build. A graphical desktop is not included yet.
+          Development password: chatlyos
+
+          This is a minimal console image; graphical desktop is not included yet.
           Change the password before enabling inbound network access.
           EOF
-          (cd package && sha256sum Chatly-OS-ARM64.qcow2 > SHA256SUMS)
+          (cd package && sha256sum Chatly-OS-x86.img > SHA256SUMS)
           cd package
-          zip -9 - Chatly-OS-ARM64.qcow2 README.txt SHA256SUMS > ../Chatly-OS-ARM64-SystemBox.zip
+          zip -9 - Chatly-OS-x86.img README.txt SHA256SUMS > ../Chatly-OS-v86-IMG.zip
           cd ..
-          ls -lh Chatly-OS-ARM64-SystemBox.zip
+          ls -lh Chatly-OS-v86-IMG.zip
 
-      - name: Upload Chatly OS ZIP
+      - name: Upload Chatly OS RAW ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Chatly-OS-ARM64-SystemBox
-          path: Chatly-OS-ARM64-SystemBox.zip
+          name: Chatly-OS-v86-RAW
+          path: Chatly-OS-v86-IMG.zip
           if-no-files-found: error
           retention-days: 30
