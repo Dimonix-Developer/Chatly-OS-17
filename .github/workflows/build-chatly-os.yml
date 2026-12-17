@@ -49,10 +49,11 @@ jobs:
             --image-format qcow2 \
             --image-size 2G \
             --boot-mode UEFI \
+            --serial-console \
             --packages "$(tr '\n' ' ' < build/alpine/packages.txt)" \
             --fs-skel-dir build/alpine/rootfs \
             --script-chroot \
-            Chatly-OS-ARM64.qcow2 -- sh "$GITHUB_WORKSPACE/build/alpine/configure.sh"
+            Chatly-OS-ARM64.qcow2 -- build/alpine/configure.sh
 
       - name: Verify image and package SystemBox ZIP
         run: |
@@ -65,8 +66,11 @@ jobs:
           Disk format: QCOW2
           Firmware: UEFI (AArch64)
           Target: SystemBox QEMU ARM64
+          Console login: root
+          Initial password: chatlyos
           
           This first image is a minimal console build. A graphical desktop is not included yet.
+          Change the password before enabling inbound network access.
           EOF
           sha256sum package/Chatly-OS-ARM64.qcow2 > package/SHA256SUMS
           cd package
