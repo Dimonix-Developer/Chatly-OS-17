@@ -115,13 +115,10 @@ jobs:
           xorriso -indev base.iso -outdev Chatly-OS-17-v86.iso -map chatlyos.apkovl.tar.gz /chatlyos.apkovl.tar.gz -boot_image any replay
           xorriso -indev Chatly-OS-17-v86.iso -toc
           test -s Chatly-OS-17-v86.iso
-      - name: Package image and checksums
+      - name: Prepare direct ISO artifact
         run: |
           set -euo pipefail
-          mkdir -p package
-          cp Chatly-OS-17-v86.iso package/
-          cp chatlyos.apkovl.tar.gz package/
-          cat > package/README.txt <<'EOF'
+          cat > Chatly-OS-17-README.txt <<'EOF'
           Chatly OS 17 — SystemBox v86 build
           Architecture: x86 32-bit; BIOS boot; Alpine Linux Virtual 3.25.1 base.
           Custom layer: Chatly OS branding and first-boot Openbox desktop setup.
@@ -129,15 +126,17 @@ jobs:
           Includes Openbox, Tint2, Xterm, PCManFM, Nano, htop, curl and wget.
           This is live media; installed package changes may not persist after restart.
           This is a lightweight Linux-based Chatly OS 17 preview, not Android 17.
+          Import the ISO file itself into SystemBox. Do not select this README or the overlay archive.
           EOF
-          (cd package && sha256sum Chatly-OS-17-v86.iso chatlyos.apkovl.tar.gz > SHA256SUMS)
-          cd package
-          zip -9 - Chatly-OS-17-v86.iso chatlyos.apkovl.tar.gz README.txt SHA256SUMS > ../Chatly-OS-17-v86.zip
-          ls -lh ../Chatly-OS-17-v86.zip ../Chatly-OS-17-v86.iso
-      - name: Upload Chatly OS 17
+          sha256sum Chatly-OS-17-v86.iso > Chatly-OS-17-v86.iso.sha256
+          ls -lh Chatly-OS-17-v86.iso Chatly-OS-17-v86.iso.sha256
+      - name: Upload Chatly OS 17 ISO directly
         uses: actions/upload-artifact@v4
         with:
-          name: Chatly-OS-17-v86
-          path: Chatly-OS-17-v86.zip
+          name: Chatly-OS-17-v86-ISO
+          path: |
+            Chatly-OS-17-v86.iso
+            Chatly-OS-17-v86.iso.sha256
+            Chatly-OS-17-README.txt
           if-no-files-found: error
           retention-days: 30
