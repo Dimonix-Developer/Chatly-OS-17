@@ -1,0 +1,7 @@
+alpine-base
+linux-virt
+openssh
+bash
+curl
+nano
+ca-certificates
