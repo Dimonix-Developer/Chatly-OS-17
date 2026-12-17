@@ -1,33 +1,17 @@
 #!/bin/sh
 set -eu
 
-echo "chatly-os" > /etc/hostname
+echo "chatlyos" > /etc/hostname
 cat > /etc/motd <<'EOF'
-  ____ _           _ _
- / ___| |__   __ _| | |_   _   OS
-| |   | '_ \\ / _` | | | | | |
-| |___| | | | (_| | | | |_| |
- \\____|_| |_|\\__,_|_|_|\\__, |
-                         |___/
+  ____ _           _ _          ___  ____
+ / ___| |__   __ _| | |_   _   / _ \/ ___|
+| |   | '_ \/ _` | | | | | | | | | |
+| |___| | | | (_| | | | |_| | | |_| | |___
+ \____|_| |_|\__,_|_|_|\__, |  \___/\____|
+                        |___/
 
-Welcome to Chatly OS for SystemBox.
-Base: Alpine Linux ARM64
+Chatly OS 17 • SystemBox Edition
 EOF
 
-# The QEMU virt machine exposes its first PL011 UART as ttyAMA0.
-# Keep both the local framebuffer console and the serial console enabled.
-if [ -f /boot/startup.nsh ]; then
-  sed -i 's/console=tty0/console=tty0 console=ttyAMA0/' /boot/startup.nsh
-fi
-if [ -f /etc/inittab ]; then
-  sed -i 's/ttyS0/ttyAMA0/g' /etc/inittab
-fi
-if [ -f /etc/securetty ]; then
-  echo ttyAMA0 >> /etc/securetty
-fi
-
-# Enable DHCP for the QEMU user-mode network interface.
+# This profile targets the x86/v86 guest, not ARM64/QEMU UART.
 rc-update add networking boot 2>/dev/null || true
-
-# Temporary local-only console credential for this development image.
-echo 'root:chatlyos' | chpasswd
