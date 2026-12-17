@@ -110,11 +110,11 @@ jobs:
             exec startx
           fi
           EOF
-          tar -C "$root" -czf chatlyos.apkovl.tar.gz .
+          tar -C "$root" -czf alpine.apkovl.tar.gz .
       - name: Remaster bootable ISO with Chatly OS overlay
         run: |
           set -euo pipefail
-          xorriso -indev base.iso -outdev Chatly-OS-17-v86.iso -map chatlyos.apkovl.tar.gz /chatlyos.apkovl.tar.gz -boot_image any replay
+          xorriso -indev base.iso -outdev Chatly-OS-17-v86.iso -map alpine.apkovl.tar.gz /alpine.apkovl.tar.gz -boot_image any replay
           xorriso -indev Chatly-OS-17-v86.iso -toc
           test -s Chatly-OS-17-v86.iso
       - name: Prepare direct ISO artifact
@@ -124,7 +124,7 @@ jobs:
           Chatly OS 17 — SystemBox v86 build
           Architecture: x86 32-bit; BIOS boot; Alpine Linux Virtual 3.25.1 base.
           Custom layer: Chatly OS branding and first-boot Openbox desktop setup.
-          First boot needs network access to install desktop packages. The desktop auto-starts on tty1 after setup.
+          The Alpine bootloader discovers the initial overlay as alpine.apkovl.tar.gz; it sets the guest hostname to chatlyos. First boot needs network access to install desktop packages.
           Includes Openbox, Tint2, Xterm, PCManFM, Nano, htop, curl and wget.
           This is live media; installed package changes may not persist after restart.
           This is a lightweight Linux-based Chatly OS 17 preview, not Android 17.
