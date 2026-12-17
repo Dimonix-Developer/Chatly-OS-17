@@ -64,7 +64,7 @@ jobs:
           adduser -D -h /home/chatly -s /bin/ash chatly 2>/dev/null || true
           addgroup chatly video 2>/dev/null || true
           apk update || exit 0
-          apk add --no-cache xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus dbus-x11 ttf-dejavu nano htop curl wget || exit 0
+          apk add --no-cache xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget || exit 0
           mkdir -p /home/chatly/.config/openbox /home/chatly/Desktop
           cat > /usr/local/bin/chatly-login <<'LEOF'
           #!/bin/sh
