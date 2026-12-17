@@ -1,0 +1,34 @@
+name: Validate project metadata
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate XML manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = ET.parse("manifest/default.xml").getroot()
+          assert root.tag == "manifest", "Unexpected manifest root"
+          default = root.find("default")
+          assert default is not None, "Missing default revision"
+          assert default.attrib.get("revision") == "refs/heads/android17-qpr2-release"
+          print("AOSP manifest XML is valid.")
+          PY
+      - name: Validate build configuration
+        run: |
+          grep -q '^ANDROID_TARGET_ARCH="arm64"$' build/config.env
+          grep -q '^ANDROID_BRANCH="android17-qpr2-release"$' build/config.env
+          bash -n build/prepare-source.sh
+          echo "Chatly OS project metadata is valid."
