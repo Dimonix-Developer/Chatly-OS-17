@@ -38,6 +38,8 @@ jobs:
           set -euo pipefail
           root="$PWD/overlay-root"
           mkdir -p "$root/etc/local.d" "$root/etc/profile.d" "$root/etc/runlevels/default" "$root/etc/runlevels/boot" "$root/etc/network" "$root/usr/local/bin" "$root/home/chatly/.config/openbox" "$root/var/lib"
+          # Keep Alpine default boot services enabled when loading this apkovl.
+          : > "$root/etc/.default_boot_services"
           ln -sf /etc/init.d/local "$root/etc/runlevels/default/local"
           ln -sf /etc/init.d/networking "$root/etc/runlevels/boot/networking"
           cat > "$root/etc/network/interfaces" <<'NETEOF'
