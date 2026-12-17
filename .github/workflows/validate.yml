@@ -14,11 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate configuration
+      - name: Validate v86 configuration
+        shell: bash
         run: |
+          set -euo pipefail
           grep -q '^OS_BASE="alpine"$' build/config.env
-          grep -q '^OS_TARGET_ARCH="aarch64"$' build/config.env
-          grep -q '^OS_DISK_FORMAT="qcow2"$' build/config.env
+          grep -q '^OS_TARGET_ARCH="x86"$' build/config.env
+          grep -q '^OS_TARGET_BITS="32"$' build/config.env
+          grep -q '^OS_IMAGE_FORMAT="iso"$' build/config.env
+          grep -q '^OS_IMAGE_EXTENSION="iso"$' build/config.env
+          grep -q '^OS_BOOT_MODE="BIOS"$' build/config.env
+          grep -q '^SYSTEMBOX_EMULATOR="v86"$' build/config.env
+          grep -q '^SYSTEMBOX_CPU="i386"$' build/config.env
+          test -s .github/workflows/build-chatly-os.yml
           sh -n build/alpine/configure.sh
           test -s build/alpine/packages.txt
-          echo "Chatly OS ARM64 configuration is valid."
+          echo "Chatly OS v86 x86 (32-bit) ISO configuration is valid."
