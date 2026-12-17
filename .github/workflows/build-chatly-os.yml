@@ -28,13 +28,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qemu-utils e2fsprogs dosfstools util-linux rsync wget ca-certificates
+            qemu-utils qemu-user-static binfmt-support e2fsprogs dosfstools util-linux rsync wget ca-certificates
           sudo modprobe nbd max_part=16
 
       - name: Enable ARM64 userspace emulation
-        uses: jirutka/setup-alpine@v1
+        uses: docker/setup-qemu-action@v3
         with:
-          arch: aarch64
+          platforms: arm64
 
       - name: Download and verify Alpine VM image builder
         run: |
