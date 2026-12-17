@@ -1,0 +1,83 @@
+name: Build Chatly OS ARM64
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "build/alpine/**"
+      - ".github/workflows/build-chatly-os.yml"
+      - "build/config.env"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatly-os-arm64-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install image builder dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-utils e2fsprogs dosfstools util-linux rsync wget ca-certificates
+          sudo modprobe nbd max_part=16
+
+      - name: Enable ARM64 userspace emulation
+        uses: jirutka/setup-alpine@v1
+        with:
+          arch: aarch64
+
+      - name: Download and verify Alpine VM image builder
+        run: |
+          wget -q https://raw.githubusercontent.com/alpinelinux/alpine-make-vm-image/v0.13.4/alpine-make-vm-image
+          echo "33b338dc0d2ce67a8dd4f1701862f051aed565f1  alpine-make-vm-image" | sha1sum -c
+          chmod +x alpine-make-vm-image
+
+      - name: Build Chatly OS disk image
+        run: |
+          sudo ./alpine-make-vm-image \
+            --arch aarch64 \
+            --image-format qcow2 \
+            --image-size 2G \
+            --boot-mode UEFI \
+            --packages "$(tr '\n' ' ' < build/alpine/packages.txt)" \
+            --fs-skel-dir build/alpine/rootfs \
+            --script-chroot \
+            Chatly-OS-ARM64.qcow2 -- sh "$GITHUB_WORKSPACE/build/alpine/configure.sh"
+
+      - name: Verify image and package SystemBox ZIP
+        run: |
+          qemu-img info Chatly-OS-ARM64.qcow2
+          mkdir -p package
+          cp Chatly-OS-ARM64.qcow2 package/
+          cat > package/README.txt <<'EOF'
+          Chatly OS ARM64 — first boot image
+          Base: Alpine Linux
+          Disk format: QCOW2
+          Firmware: UEFI (AArch64)
+          Target: SystemBox QEMU ARM64
+          
+          This first image is a minimal console build. A graphical desktop is not included yet.
+          EOF
+          sha256sum package/Chatly-OS-ARM64.qcow2 > package/SHA256SUMS
+          cd package
+          zip -9 - Chatly-OS-ARM64.qcow2 README.txt SHA256SUMS > ../Chatly-OS-ARM64-SystemBox.zip
+          cd ..
+          ls -lh Chatly-OS-ARM64-SystemBox.zip
+
+      - name: Upload Chatly OS ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chatly-OS-ARM64-SystemBox
+          path: Chatly-OS-ARM64-SystemBox.zip
+          if-no-files-found: error
+          retention-days: 30
