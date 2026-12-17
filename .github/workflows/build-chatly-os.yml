@@ -42,8 +42,8 @@ jobs:
             apk --allow-untrusted --arch x86 add --no-cache alpine-keys
             apk --allow-untrusted --arch x86 update
             apk --allow-untrusted --arch x86 fetch --recursive --output /work/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget
-            # The APKs are fetched from the official Alpine repository; generate a local index
-            # without requiring the container to trust each package's signing key.
+            # These APKs come from the official Alpine repository; generate a local index
+            # without requiring the container to trust each package signature.
             apk --allow-untrusted index --output /work/chatly-apks/APKINDEX.tar.gz /work/chatly-apks/*.apk
           '
       - name: Create Chatly OS overlay
