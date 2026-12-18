@@ -23,6 +23,10 @@ The overlay enables the OpenRC local service. On first boot it installs the bund
 - Guest RAM: up to 512 MB in the current SystemBox v86 screen.
 - Import the ISO file itself, not the Actions ZIP or README.
 
+## Android 17 ARM64 track
+
+The AOSP-based Android guest work is documented in [docs/ANDROID_ARM64.md](docs/ANDROID_ARM64.md). The legacy Alpine/x86 ISO remains the fallback until an ARM64 Android guest is verified inside SystemBox.
+
 ## Limitations
 This is an early Alpine-based Chatly OS 17 preview, not Android 17. It runs as live media; installed package changes and user files may not persist after restart. A successful CI build confirms ISO creation, not successful boot on every device.
 
