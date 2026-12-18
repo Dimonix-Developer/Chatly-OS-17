@@ -1,0 +1,61 @@
+name: Build lightweight SystemBox OS (Tiny Core Linux)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-systembox-lite.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: systembox-lite-iso
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Tiny Core Linux 17.1 x86 GUI ISO
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://tinycorelinux.net/17.x/x86/release"
+          curl -fL --retry 3 "$base/TinyCore-17.1.iso" -o TinyCore-17.1.iso
+          curl -fL --retry 3 "$base/TinyCore-17.1.iso.md5.txt" -o TinyCore-17.1.iso.md5.txt
+          expected="$(awk 'NR==1 {print $1}' TinyCore-17.1.iso.md5.txt)"
+          test -n "$expected"
+          printf '%s  %s\n' "$expected" TinyCore-17.1.iso | md5sum -c -
+          test "$(stat -c%s TinyCore-17.1.iso)" -gt 20000000
+          cp TinyCore-17.1.iso ChatlyOS17-TinyCore-Lite.iso
+          sha256sum ChatlyOS17-TinyCore-Lite.iso > ChatlyOS17-TinyCore-Lite.iso.sha256
+          cat > ChatlyOS17-TinyCore-Lite-README.txt <<'EOF'
+          Chatly OS 17 Lite — SystemBox compatibility edition
+          
+          Base system: Tiny Core Linux 17.1 x86 (32-bit)
+          Desktop: FLTK / FLWM (included in the TinyCore ISO)
+          Approximate ISO size: 26 MB
+          Emulator target: v86 (32-bit x86)
+          
+          This is the official Tiny Core Linux desktop ISO, copied without
+          modifying its boot files. It is supplied as a lightweight known-v86-
+          compatible fallback for testing SystemBox. It is not yet a custom
+          Chatly-branded desktop build.
+          
+          In SystemBox, import ChatlyOS17-TinyCore-Lite.iso as an ISO image.
+          Start with 256 MB RAM; if it does not start, try 512 MB.
+          EOF
+          ls -lh ChatlyOS17-TinyCore-Lite.iso ChatlyOS17-TinyCore-Lite.iso.sha256
+      - name: Upload lightweight ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatlyOS17-TinyCore-Lite
+          path: |
+            ChatlyOS17-TinyCore-Lite.iso
+            ChatlyOS17-TinyCore-Lite.iso.sha256
+            ChatlyOS17-TinyCore-Lite-README.txt
+          if-no-files-found: error
+          retention-days: 30
