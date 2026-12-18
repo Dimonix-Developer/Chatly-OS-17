@@ -128,12 +128,17 @@ jobs:
           exec su - chatly
           EOF
           chmod +x "$root/usr/local/bin/chatly-login"
+          cat > "$root/usr/local/bin/chatly-console" <<'EOF'
+          #!/bin/sh
+          exec su - chatly
+          EOF
+          chmod +x "$root/usr/local/bin/chatly-console"
           cat > "$root/etc/inittab" <<'EOF'
           ::sysinit:/sbin/openrc sysinit
           ::sysinit:/sbin/openrc boot
           ::wait:/sbin/openrc default
           tty1::respawn:/sbin/getty -n -l /usr/local/bin/chatly-login 38400 tty1 linux
-          tty2::respawn:/sbin/getty 38400 tty2 linux
+          tty2::respawn:/sbin/getty -n -l /usr/local/bin/chatly-console 38400 tty2 linux
           ::ctrlaltdel:/sbin/reboot
           ::shutdown:/sbin/openrc shutdown
           EOF
