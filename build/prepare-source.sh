@@ -22,11 +22,7 @@ WORKSPACE="${CHATLY_ANDROID_WORKSPACE:-$ROOT/../android17-aosp}"
 mkdir -p "$WORKSPACE"
 cd "$WORKSPACE"
 
-if [[ ! -d .repo ]]; then
-  repo init -u "$ANDROID_MANIFEST_URL" -b "$ANDROID_BRANCH" --depth=1
-else
-  repo init -u "$ANDROID_MANIFEST_URL" -b "$ANDROID_BRANCH" --depth=1
-fi
+repo init -u "$ANDROID_MANIFEST_URL" -b "$ANDROID_BRANCH" --depth=1
 
 repo sync -c --no-tags --force-sync -j"$REPO_JOBS"
 
