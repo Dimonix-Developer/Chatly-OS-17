@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           root="$PWD/overlay-root"
-          mkdir -p "$root/root/chatly-apks" "$root/etc/local.d" "$root/etc/profile.d" "$root/etc/runlevels/default" "$root/etc/runlevels/boot" "$root/etc/network" "$root/usr/local/bin" "$root/home/chatly/.config/openbox" "$root/var/lib"
+          mkdir -p "$root/root/chatly-apks" "$root/etc/local.d" "$root/etc/profile.d" "$root/etc/runlevels/default" "$root/etc/runlevels/boot" "$root/etc/network" "$root/usr/local/bin" "$root/home/chatly/.config/openbox" "$root/var/lib" "$root/var/log"
           cp chatly-apks/*.apk chatly-apks/APKINDEX.tar.gz "$root/root/chatly-apks/"
           : > "$root/etc/.default_boot_services"
           ln -sf /etc/init.d/local "$root/etc/runlevels/default/local"
@@ -62,6 +62,11 @@ jobs:
           auto eth0
           iface eth0 inet dhcp
           NETEOF
+          cat > "$root/etc/fstab" <<'FSTABEOF'
+          proc /proc proc defaults 0 0
+          sysfs /sys sysfs defaults 0 0
+          devpts /dev/pts devpts mode=0620,gid=5 0 0
+          FSTABEOF
           echo "chatlyos" > "$root/etc/hostname"
           cat > "$root/etc/motd" <<'EOF'
             ____ _           _ _          ___  ____
@@ -75,11 +80,23 @@ jobs:
           cat > "$root/etc/local.d/00-chatly-desktop.start" <<'EOF'
           #!/bin/sh
           marker="/var/lib/chatly-desktop-ready"
+          log="/var/log/chatly-firstboot.log"
+          exec >>"$log" 2>&1
+          echo "=== Chatly OS first boot: $(date) ==="
+          set -x
           [ -e "$marker" ] && exit 0
           mkdir -p /var/lib
           adduser -D -h /home/chatly -s /bin/ash chatly 2>/dev/null || true
           addgroup chatly video 2>/dev/null || true
-          apk add --no-cache --allow-untrusted --repository /root/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget || { echo "Chatly desktop package installation failed; check /root/chatly-apks"; exit 0; }
+          if ! apk add --no-cache --allow-untrusted --repository /root/chatly-apks xorg-server xf86-video-vesa xf86-input-evdev xinit openbox tint2 xterm pcmanfm dbus ttf-dejavu nano htop curl wget; then
+            echo "ERROR: offline desktop package installation failed."
+            echo "APK files present:"
+            ls -lh /root/chatly-apks || true
+            echo "Falling back to a text console; see /var/log/chatly-firstboot.log"
+            exit 0
+          fi
+          command -v startx
+          command -v Xorg
           rm -rf /root/chatly-apks
           mkdir -p /home/chatly/.config/openbox /home/chatly/Desktop
           cat > /usr/local/bin/chatly-login <<'LEOF'
@@ -100,6 +117,7 @@ jobs:
           XEOF
           chown -R chatly:chatly /home/chatly
           touch "$marker"
+          echo "Chatly desktop setup completed successfully."
           EOF
           chmod +x "$root/etc/local.d/00-chatly-desktop.start"
           cat > "$root/usr/local/bin/chatly-login" <<'EOF'
@@ -144,7 +162,7 @@ jobs:
           LABEL virt
             MENU LABEL Chatly OS 17
             KERNEL /boot/vmlinuz-virt
-            APPEND initrd=/boot/initramfs-virt modloop=/boot/modloop-virt modules=loop,squashfs,sd-mod,usb-storage console=tty0 loglevel=7 earlyprintk=vga nomodeset
+            APPEND initrd=/boot/initramfs-virt modloop=/boot/modloop-virt apkovl=/media/cdrom/alpine.apkovl.tar.gz modules=loop,squashfs,sd-mod,usb-storage console=tty0 loglevel=7 debug_init earlyprintk=vga nomodeset
           EOF
       - name: Remaster bootable ISO with Chatly OS overlay and boot fix
         run: |
