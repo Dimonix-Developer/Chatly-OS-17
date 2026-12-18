@@ -135,14 +135,16 @@ jobs:
           done
           cat > chatly-syslinux.cfg <<'EOF'
           DEFAULT virt
-          PROMPT 0
-          TIMEOUT 30
+          PROMPT 1
+          TIMEOUT 100
           ONTIMEOUT virt
+          SAY Chatly OS 17 boot configuration loaded.
+          SAY Starting Alpine Linux kernel in verbose mode...
 
           LABEL virt
             MENU LABEL Chatly OS 17
             KERNEL /boot/vmlinuz-virt
-            APPEND initrd=/boot/initramfs-virt modloop=/boot/modloop-virt modules=loop,squashfs,sd-mod,usb-storage quiet
+            APPEND initrd=/boot/initramfs-virt modloop=/boot/modloop-virt modules=loop,squashfs,sd-mod,usb-storage console=tty0 loglevel=7 earlyprintk=vga nomodeset
           EOF
       - name: Remaster bootable ISO with Chatly OS overlay and boot fix
         run: |
