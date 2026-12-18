@@ -25,3 +25,7 @@ The overlay enables the OpenRC local service. On first boot it installs the bund
 
 ## Limitations
 This is an early Alpine-based Chatly OS 17 preview, not Android 17. It runs as live media; installed package changes and user files may not persist after restart. A successful CI build confirms ISO creation, not successful boot on every device.
+
+
+## Touch, keyboard and self-test controls in SystemBox
+The SystemBox v86 screen includes an on-screen keyboard, Enter/Tab/Esc and Ctrl+Alt+Del shortcuts, a text-input test, and a diagnostics panel. Touches on the guest graphics canvas are translated into virtual mouse movement and clicks. If the guest is showing a text-only console, use the on-screen keyboard; mouse/touch clicks require a graphical desktop.
