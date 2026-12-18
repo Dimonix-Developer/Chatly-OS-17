@@ -125,12 +125,35 @@ jobs:
           fi
           EOF
           tar -C "$root" -czf alpine.apkovl.tar.gz .
-      - name: Remaster bootable ISO with Chatly OS overlay
+      - name: Prepare automatic ISOLINUX boot configuration
+        shell: bash
         run: |
           set -euo pipefail
-          xorriso -indev base.iso -outdev Chatly-OS-17-v86.iso -map alpine.apkovl.tar.gz /alpine.apkovl.tar.gz -boot_image any replay
+          # Verify the exact kernel and initramfs paths used by Alpine x86 virt.
+          for path in /boot/vmlinuz-virt /boot/initramfs-virt /boot/modloop-virt /boot/syslinux/isolinux.bin; do
+            xorriso -indev base.iso -find "$path" -type f -exec report_lba --
+          done
+          cat > chatly-syslinux.cfg <<'EOF'
+          DEFAULT virt
+          PROMPT 0
+          TIMEOUT 30
+          ONTIMEOUT virt
+
+          LABEL virt
+            MENU LABEL Chatly OS 17
+            KERNEL /boot/vmlinuz-virt
+            APPEND initrd=/boot/initramfs-virt modloop=/boot/modloop-virt modules=loop,squashfs,sd-mod,usb-storage quiet
+          EOF
+      - name: Remaster bootable ISO with Chatly OS overlay and boot fix
+        run: |
+          set -euo pipefail
+          xorriso -indev base.iso -outdev Chatly-OS-17-v86.iso \
+            -map alpine.apkovl.tar.gz /alpine.apkovl.tar.gz \
+            -map chatly-syslinux.cfg /boot/syslinux/syslinux.cfg \
+            -boot_image any replay
           xorriso -indev Chatly-OS-17-v86.iso -toc
           test -s Chatly-OS-17-v86.iso
+          xorriso -indev Chatly-OS-17-v86.iso -find /boot/syslinux/syslinux.cfg -type f -exec report_lba --
       - name: Prepare direct ISO artifact
         run: |
           set -euo pipefail
