@@ -15,15 +15,20 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
+ANDROID_MANIFEST_URL="${ANDROID_MANIFEST_URL:-https://android.googlesource.com/platform/manifest}"
+ANDROID_BRANCH="${ANDROID_BRANCH:-android17-qpr2-release}"
+REPO_JOBS="${REPO_JOBS:-4}"
 WORKSPACE="${CHATLY_ANDROID_WORKSPACE:-$ROOT/../android17-aosp}"
 mkdir -p "$WORKSPACE"
 cd "$WORKSPACE"
 
 if [[ ! -d .repo ]]; then
   repo init -u "$ANDROID_MANIFEST_URL" -b "$ANDROID_BRANCH" --depth=1
+else
+  repo init -u "$ANDROID_MANIFEST_URL" -b "$ANDROID_BRANCH" --depth=1
 fi
 
-repo sync -c --no-tags --force-sync -j"${REPO_JOBS:-8}"
+repo sync -c --no-tags --force-sync -j"$REPO_JOBS"
 
 echo
 echo "AOSP source checkout is ready at: $WORKSPACE"
